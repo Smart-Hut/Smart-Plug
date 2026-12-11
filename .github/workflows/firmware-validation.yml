@@ -9,13 +9,9 @@ permissions:
 
 jobs:
   firmware:
-    name: ESPHome (${{ matrix.profile }})
+    name: ESPHome (standard)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        profile: [standard, bluetooth-proxy]
     env:
       ESPHOME_IMAGE: ghcr.io/esphome/esphome:2026.8.0
     steps:
@@ -23,21 +19,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate configuration and compile
-        env:
-          PROFILE: ${{ matrix.profile }}
         run: |
-          config=ESPC2-02.yaml
-          if [[ "$PROFILE" == bluetooth-proxy ]]; then
-            config=proxy-validation.yaml
-            cat > "$config" <<'EOF'
-          packages:
-            firmware: !include ESPC2-02.yaml
-            proxy: !include packages/bluetooth-proxy.yaml
-          EOF
-          fi
-
-          docker run --rm -v "$PWD:/config" "$ESPHOME_IMAGE" config "/config/$config"
-          docker run --rm -v "$PWD:/config" "$ESPHOME_IMAGE" compile "/config/$config"
+          docker run --rm -v "$PWD:/config" "$ESPHOME_IMAGE" config /config/ESPC2-02.yaml
+          docker run --rm -v "$PWD:/config" "$ESPHOME_IMAGE" compile /config/ESPC2-02.yaml
 
       - name: Report partition and OTA binary size
         run: |

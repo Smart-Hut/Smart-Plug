@@ -26,9 +26,9 @@ Record a result for each plug. Use the approved factory image on an isolated man
 
 ## Firmware release: representative sample
 
-Record a separate result per unit/configuration (standard and optional proxy build if supported). Attach timestamps, client OS/browser, router channel/security mode, firmware logs and any failure-stage details. Use actual shipped firmware/partitions for upgrade tests. A result marked pending is not a pass.
+Record a separate result per unit and firmware revision. Attach timestamps, client OS/browser, router channel/security mode, firmware logs and any failure-stage details. Use actual shipped firmware/partitions for upgrade tests. A result marked pending is not a pass.
 
-- Unit / lot / build profile: __________________
+- Unit / lot: __________________
 - From firmware / to firmware / git revision: __________________
 - ESPHome / ESP-IDF versions: __________________  Test date / operator: __________________
 - Result / evidence location: __________________
@@ -46,10 +46,10 @@ Record a separate result per unit/configuration (standard and optional proxy bui
 | Reset independent of connectivity and lock | Enable lock, disconnect Wi-Fi/HA/API, then reset. Verify LED acknowledgement, saved Wi-Fi and representative persisted settings cleared, local button usable again, and power remains off after boot. | |
 | Relay safety and restore | Monitor the load electrically at fresh boot and during reset, including with `ON`/`Restore last state` saved and with a delayed restoration pending. Check OFF, ON and last-state restore (both outcomes), delays, and local/web/API control after normal boot. Record any transient energization. | |
 | Nearby unconfigured plugs | Verify distinct/stable MAC suffixes, correct plug selection, successful Wi-Fi/BLE setup and reliable association with multiple APs nearby. Confirm activity on other units does not provision the wrong one. | |
-| Extended normal operation | Run at least 24 h with relay cycles, representative Wi-Fi signal and web/API clients. Log free/minimum/largest heap, uptime, reset reason and any drops; compare with the baseline at similar load. If testing optional proxy, repeat while scanning and making active GATT connections. | |
+| Bluetooth proxy and extended operation | Confirm Home Assistant receives BLE advertisements and can make active GATT connections after setup, router recovery and OTA. Run at least 24 h with representative proxy traffic, relay cycles, Wi-Fi signal and web/API clients. Log free/minimum/largest heap, uptime, reset reason and any drops; compare with the baseline at similar load. | |
 | Product regression | Exercise relay/LED/lock, power/voltage/current, daily and lifetime energy, cost, power restore/delay, auto-off, standby killer, appliance detection, calibration, web and HA controls. | |
 | OTA and recovery | Upgrade over native OTA from a production unit with its real partition table. Check retained settings and Wi-Fi, versions, control and readings; verify post-update reset and setup. Exercise safe-mode OTA on a service unit where feasible. | |
 
 Release sign-off / date: __________________
 
-Confirm that manufacturing overlays, tested client matrix, any proxy migration, and customer support/packaging instructions match the approved image.
+Confirm that manufacturing overlays, tested client matrix, and customer support/packaging instructions match the approved image.

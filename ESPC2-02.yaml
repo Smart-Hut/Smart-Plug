@@ -114,6 +114,9 @@ esp32_improv:
   authorized_duration: 1min
   wifi_timeout: 90s
 
+bluetooth_proxy:
+  active: true
+
 captive_portal:
 
 web_server:

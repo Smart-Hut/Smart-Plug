@@ -1,3 +1,0 @@
-# Opt-in for custom builds. This adds BLE scanning and active GATT connections.
-bluetooth_proxy:
-  active: true

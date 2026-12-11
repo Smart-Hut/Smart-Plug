@@ -209,17 +209,9 @@ For troubleshooting and maintenance, the firmware exposes:
 
 Use native ESPHome OTA while the plug is on your network. After an update, verify that it reconnects, check both version entities, and test relay and monitoring with a suitable load. If discovery fails, check the router for the plug's IP and use that IP for OTA. If it cannot reconnect after an update, follow the setup recovery steps for the firmware actually installed. Resetting is a recovery option and is not part of a normal update. The existing dashboard import still points to the published tag until the new firmware is released.
 
-### Bluetooth Proxy Migration
+### Bluetooth Proxy
 
-Active Bluetooth proxy was included and marketed in 2.1.0. The 2.2.0 candidate makes it opt-in; BLE setup is still built in. If Home Assistant relies on your plug as a proxy, keep your current firmware until you have a replacement proxy or have validated a custom proxy-enabled build. To opt in with a local checkout of this candidate, create a new YAML file beside `ESPC2-02.yaml` with:
-
-```yaml
-packages:
-  firmware: !include ESPC2-02.yaml
-  proxy: !include packages/bluetooth-proxy.yaml
-```
-
-Preserve any existing device-specific overrides when migrating. Compile the wrapper YAML rather than the base file. Use the same firmware revision for both includes.
+The 2.2.0 candidate keeps active Bluetooth proxy enabled by default, as in 2.1.0. Home Assistant can use the plug to receive nearby BLE advertisements and make active connections to compatible devices. No extra firmware package is needed. The button gesture authorizes Improv Wi-Fi setup only; it does not control the proxy.
 
 ### API Compatibility
 

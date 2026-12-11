@@ -86,7 +86,7 @@ bluetooth_proxy:
 
 Do not tell a user their plug is incapable of Bluetooth Proxy merely because the currently installed firmware does not expose Bluetooth functionality in Home Assistant.
 
-The proxy was included in v2.1.0. In the unreleased v2.2.0 candidate it is an optional package; an update to the standard build would remove that plug as a Home Assistant proxy. Improv BLE Wi-Fi setup is a separate component.
+Active Bluetooth Proxy is enabled in v2.1.0 and remains enabled in the standard v2.2.0 candidate. Improv BLE Wi-Fi setup is a separate component; its local authorization gesture does not control the proxy.
 
 ---
 
