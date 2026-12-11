@@ -11,7 +11,16 @@ globals:
   - id: relay_last_state
     type: bool
     restore_value: yes
-    initial_value: 'true'
+    initial_value: 'false'
+  - id: relay_boot_initialized
+    type: bool
+    initial_value: 'false'
+  - id: button_pressed_at
+    type: std::optional<uint32_t>
+    initial_value: 'std::nullopt'
+  - id: button_second_press
+    type: bool
+    initial_value: 'false'
   - id: auto_off_enabled_state
     type: bool
     restore_value: yes
@@ -51,29 +60,21 @@ esphome:
   platformio_options:
     board_build.flash_mode: dio
   on_boot:
-    - delay: !lambda |-
-        return (uint32_t) (id(power_restore_delay).state * 1000);
-    - lambda: |-
-        if(id(relay_restore_mode) == 0){
-          id(relay).turn_off();
-        } else if(id(relay_restore_mode) == 1){
-          id(relay).turn_on();
-        } else if(id(relay_restore_mode) == 2){
-          if(id(relay_last_state)) {
-            id(relay).turn_on();
-          } else {
-            id(relay).turn_off();
-          }
-        }
-    - select.set_index:
-        id: power_loss_select
-        index: !lambda |-
-          return id(relay_restore_mode);
-    - select.set_index:
-        id: led_behavior_select
-        index: !lambda |-
-          return id(led_mode);
-    - script.execute: update_led
+    priority: -100
+    then:
+      - globals.set:
+          id: relay_boot_initialized
+          value: 'true'
+      - script.execute: restore_relay_after_boot
+      - select.set_index:
+          id: power_loss_select
+          index: !lambda |-
+            return id(relay_restore_mode);
+      - select.set_index:
+          id: led_behavior_select
+          index: !lambda |-
+            return id(led_mode);
+      - script.execute: update_led
   
 
 dashboard_import:
@@ -240,45 +241,35 @@ binary_sensor:
       inverted: true
     name: button
     id: power_button
-    on_multi_click:
-      - timing:
-          - ON for at most 500ms
-          - OFF for at most 500ms
-          - ON for at most 500ms
-          - OFF for at least 50ms
-        then:
-          - if:
-              condition:
-                lambda: |-
-                  return !id(local_button_lock_state);
-              then:
-                - select.operation:
-                    id: power_loss_select
-                    operation: NEXT
-                    cycle: true
-      - timing:
-          - ON for at most 750ms
-          - OFF for at least 50ms
-        then:
-          - if:
-              condition:
-                lambda: |-
-                  return !id(local_button_lock_state);
-              then:
-                - switch.toggle: relay
-      - timing:
-          - ON for 1s to 5s
-          - OFF for at least 50ms
-        then:
-          - if:
-              condition:
-                lambda: |-
-                  return !id(local_button_lock_state);
-              then:
-                - select.operation:
-                    id: led_behavior_select
-                    operation: NEXT
-                    cycle: true
+    filters:
+      - delayed_on_off: 50ms
+    on_press:
+      - lambda: |-
+          id(button_pressed_at) = millis();
+          id(button_second_press) = id(single_button_press).is_running();
+          id(single_button_press).stop();
+    on_release:
+      - lambda: |-
+          // Ignore release without a new press, including a button held at boot.
+          if (!id(button_pressed_at).has_value())
+            return;
+          const uint32_t held_ms = millis() - *id(button_pressed_at);
+          id(button_pressed_at).reset();
+          if (held_ms >= 15000) {
+            id(physical_factory_reset).execute();
+            return;
+          }
+          if (id(local_button_lock_state) || id(physical_factory_reset).is_running())
+            return;
+          if (held_ms <= 500 && id(button_second_press)) {
+            id(power_loss_select).make_call().select_next(true).perform();
+          } else if (held_ms <= 500) {
+            id(single_button_press).execute();
+          } else if (held_ms <= 750) {
+            id(relay).toggle();
+          } else if (held_ms >= 1000 && held_ms <= 5000) {
+            id(led_behavior_select).make_call().select_next(true).perform();
+          }
 
   - platform: template
     name: "Load Detected"
@@ -359,6 +350,7 @@ switch:
     pin: GPIO4
     name: "plug"
     id: relay
+    restore_mode: ALWAYS_OFF
     on_turn_on:
       then:
       - globals.set:
@@ -373,9 +365,10 @@ switch:
             - script.execute: auto_off_timer
     on_turn_off:
       then:
-      - globals.set:
-          id: relay_last_state
-          value: 'false'
+      - lambda: |-
+          // The GPIO switch publishes OFF at setup before applying power-loss settings.
+          if (id(relay_boot_initialized))
+            id(relay_last_state) = false;
       - globals.set:
           id: appliance_has_run
           value: 'false'
@@ -678,6 +671,40 @@ select:
       return {"Relay state"};
 
 script:
+  - id: restore_relay_after_boot
+    then:
+      - delay: !lambda |-
+          return (uint32_t) (id(power_restore_delay).state * 1000);
+      - lambda: |-
+          if (id(relay_restore_mode) == 1 ||
+              (id(relay_restore_mode) == 2 && id(relay_last_state))) {
+            id(relay).turn_on();
+          } else {
+            id(relay).turn_off();
+          }
+
+  - id: single_button_press
+    then:
+      - delay: 500ms
+      - if:
+          condition:
+            lambda: return !id(local_button_lock_state);
+          then:
+            - switch.toggle: relay
+
+  - id: physical_factory_reset
+    then:
+      - script.stop: restore_relay_after_boot
+      - switch.turn_off: relay
+      # Use LED 2 so the status LED's warning pattern cannot hide the acknowledgement.
+      - light.turn_on: led
+      - delay: 150ms
+      - light.turn_off: led
+      - delay: 150ms
+      - light.turn_on: led
+      - delay: 150ms
+      - button.press: factory_reset_button
+
   - id: auto_off_timer
     mode: restart
     then:
@@ -804,4 +831,8 @@ button:
   - platform: restart
     name: Restart
   - platform: factory_reset
+    id: factory_reset_button
     name: Restart with Factory Default Settings
+    on_press:
+      - script.stop: restore_relay_after_boot
+      - switch.turn_off: relay
