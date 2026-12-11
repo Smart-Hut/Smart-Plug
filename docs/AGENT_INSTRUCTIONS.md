@@ -23,6 +23,7 @@ Raw current configuration:
 https://raw.githubusercontent.com/Smart-Hut/Smart-Plug/main/ESPC2-02.yaml
 
 Always treat the repository as the authoritative source.
+For customer updates, select a published, supported release tag. `main` may describe an unreleased candidate; use the README's version notes to distinguish the two.
 
 Do **not** reconstruct the Smart Hut firmware from memory.
 
@@ -85,7 +86,7 @@ bluetooth_proxy:
 
 Do not tell a user their plug is incapable of Bluetooth Proxy merely because the currently installed firmware does not expose Bluetooth functionality in Home Assistant.
 
-An older firmware version may simply need updating.
+Active Bluetooth Proxy is enabled in v2.1.0 and remains enabled in the standard v2.2.0 candidate. Improv BLE Wi-Fi setup is a separate component; its local authorization gesture does not control the proxy.
 
 ---
 
@@ -228,7 +229,7 @@ The configuration file is:
 
 `ESPC2-02.yaml`
 
-If the Dashboard supports importing from GitHub, the configuration can be obtained from the Smart Hut repository.
+If the Dashboard supports importing from GitHub, the released configuration can be obtained from the Smart Hut repository.
 
 If using a package URL, prefer the version specified by the repository's current documentation/configuration rather than copying an old version number from another source.
 
@@ -270,9 +271,11 @@ Use the authoritative file from GitHub:
 
 ```bash
 curl -L \
-  https://raw.githubusercontent.com/Smart-Hut/Smart-Plug/main/ESPC2-02.yaml \
+  https://raw.githubusercontent.com/Smart-Hut/Smart-Plug/RELEASE_TAG/ESPC2-02.yaml \
   -o ESPC2-02.yaml
 ```
+
+Replace `RELEASE_TAG` with the actual published tag chosen for the device.
 
 If `curl` is unavailable, use another normal file-download method.
 
@@ -651,6 +654,8 @@ Only advise a reset when there is a specific reason and the reset procedure for 
 Do not invent a "hold for 10 seconds" factory-reset sequence unless it is explicitly documented for the firmware currently installed.
 
 The physical button may have firmware-defined actions unrelated to a factory reset.
+
+v2.1.0 has no physical reset; its factory reset entity requires a way to reach the device over the network. The unreleased v2.2.0 candidate adds a hold of at least 15 seconds **followed by release**. See the [README's stages of setup troubleshooting](../README.md#troubleshooting-setup), and establish the installed version before supplying reset instructions.
 
 ---
 

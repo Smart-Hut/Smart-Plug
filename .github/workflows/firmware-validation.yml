@@ -1,0 +1,30 @@
+name: Firmware validation
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: ESPHome (standard)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ESPHOME_IMAGE: ghcr.io/esphome/esphome:2026.8.0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate configuration and compile
+        run: |
+          docker run --rm -v "$PWD:/config" "$ESPHOME_IMAGE" config /config/ESPC2-02.yaml
+          docker run --rm -v "$PWD:/config" "$ESPHOME_IMAGE" compile /config/ESPC2-02.yaml
+
+      - name: Report partition and OTA binary size
+        run: |
+          build=.esphome/build/smarthutplug
+          cat "$build/partitions.csv"
+          stat --format='OTA binary: %s bytes' "$build/build/firmware.ota.bin"
