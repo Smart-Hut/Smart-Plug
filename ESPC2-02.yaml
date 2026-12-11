@@ -56,7 +56,7 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: smarthut.esp32c3_plug
-    version: "2.1.0"
+    version: "2.2.0"
   platformio_options:
     board_build.flash_mode: dio
   on_boot:
@@ -108,10 +108,9 @@ wifi:
     ap_timeout: 30s
 
 esp32_improv:
-  authorizer: none
-
-bluetooth_proxy:
-  active: true
+  authorizer: improv_authorization
+  authorized_duration: 1min
+  wifi_timeout: 90s
 
 captive_portal:
 
@@ -264,6 +263,12 @@ binary_sensor:
             id(physical_factory_reset).execute();
             return;
           }
+          // A setup-only gesture never operates the relay, even with button lock off.
+          if (held_ms >= 6000 && held_ms <= 10000 && !id(plug_wifi).has_sta()) {
+            id(improv_authorization).publish_state(true);
+            id(improv_authorization).publish_state(false);
+            return;
+          }
           if (id(local_button_lock_state) || id(physical_factory_reset).is_running())
             return;
           if (held_ms <= 500 && id(button_second_press)) {
@@ -275,6 +280,11 @@ binary_sensor:
           } else if (held_ms >= 1000 && held_ms <= 5000) {
             id(led_behavior_select).make_call().select_next(true).perform();
           }
+
+  - platform: template
+    id: improv_authorization
+    internal: true
+    trigger_on_initial_state: true
 
   - platform: template
     name: "Load Detected"
